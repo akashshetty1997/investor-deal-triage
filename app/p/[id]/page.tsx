@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 const TONE: Record<Ranked["group"], string> = {
   top: "border-emerald-200 bg-emerald-50 text-emerald-900",
   pass: "border-emerald-200 bg-emerald-50 text-emerald-900",
+  stress: "border-amber-200 bg-amber-50 text-amber-900",
   check: "border-amber-200 bg-amber-50 text-amber-900",
   loses: "border-rose-200 bg-rose-50 text-rose-900",
   pending: "border-zinc-200 bg-zinc-50 text-zinc-700",

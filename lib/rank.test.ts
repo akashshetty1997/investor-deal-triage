@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import seed from "../data/properties.json";
 import { DEFAULTS } from "./assumptions";
 import type { Property } from "./metrics";
-import { flags, rank, type Group, type Ranked } from "./rank";
+import { flags, rank, thinMargin, type Group, type Ranked } from "./rank";
+import { rental } from "./metrics";
 
 const all = seed as Property[];
 const byId = (id: string): Property => all.find((p) => p.id === id)!;
@@ -15,12 +16,14 @@ test("flip groups on seed", () => {
   expect(ids(r, "pass")).toEqual(["P004", "P017", "P008", "P001", "P024"]);
   expect(ids(r, "check")).toEqual(["P007", "P029", "P019"]); // netProfit desc: 90,036 / 85,332 / −34,196
   expect(ids(r, "pending").sort()).toEqual(["P009", "P012", "P022", "P025", "P028"]);
-  expect(ids(r, "loses")).toHaveLength(14);
+  // profitable as listed, negative only in the stress case (netProfit desc)
+  expect(ids(r, "stress")).toEqual(["P006", "P027", "P026", "P002", "P015", "P003", "P020", "P013", "P030", "P005"]);
+  expect(ids(r, "loses")).toEqual(["P018", "P016", "P014", "P010"]);
   expect(r).toHaveLength(30);
 });
 
 test("output follows group order", () => {
-  const order = ["top", "pass", "check", "loses", "pending"];
+  const order = ["top", "pass", "stress", "check", "loses", "pending"];
   const groups = rank(all, "rent", DEFAULTS).map((x) => order.indexOf(x.group));
   expect(groups).toEqual([...groups].sort((a, b) => a - b));
 });
@@ -90,22 +93,44 @@ test("invalid price excluded", () => {
   expect(rank(withChange("P021", { list_price: 0 }), "flip", DEFAULTS)).toHaveLength(29);
 });
 
-test("P021 reasons", () => {
-  expect(rank(all, "flip", DEFAULTS)[0].reason).toBe(
-    "$108k profit, still $70k if repairs run 20% over and ARV is 10% lower",
-  );
+test("reasons explain the rank, not the headline", () => {
+  const f = rank(all, "flip", DEFAULTS);
+  expect(f[0].reason).toBe("Most profit of 8 flips that pass, $27k ahead of #2; still $70k if repairs run 20% over and ARV is 10% lower");
+  expect(f[1].reason).toMatch(/^\$27k less profit than #1; still /);
+  expect(rank(all, "flip", DEFAULTS, "roi")[0].reason).toMatch(/^Best ROI of 8 flips that pass, 3\.8 pts ahead of #2; /);
   expect(rank(all, "rent", DEFAULTS)[0].reason).toBe(
-    "$1,521/mo cash flow, 23% cash-on-cash, covers the mortgage 2.6×",
+    "Best cash-on-cash of 19 rentals that pass, 5.2 pts ahead of #2; covers the mortgage 2.6×",
   );
+});
+test("thin-margin rental says so in its reason", () => {
+  const r = rank(all, "rent", DEFAULTS).find((x) => x.property.id === "P020")!;
+  expect(r.position).toBe(18);
+  expect(r.reason).toBe("0.9 pts lower cash-on-cash than #17; thin margin: covers the mortgage only 1.04× (lenders usually want 1.2×)");
+});
+test("thinMargin is DSCR below 1.2 with a mortgage", () => {
+  expect(thinMargin(rental(byId("P020"), DEFAULTS))).toBe(true);
+  expect(thinMargin(rental(byId("P021"), DEFAULTS))).toBe(false);
+  expect(thinMargin(rental(byId("P020"), { ...DEFAULTS, down: 100 }))).toBe(false);
+  expect(thinMargin(null)).toBe(false);
+});
+test("only passing deal and ties", () => {
+  expect(rank([byId("P021")], "flip", DEFAULTS)[0].reason).toMatch(/^The only flip that passes; still /);
+  const base = byId("P021");
+  const r = rank([{ ...base, id: "P900" }, { ...base, id: "P899" }], "flip", DEFAULTS);
+  expect(r[1].reason).toMatch(/^Tied with #1 on profit; /);
+});
+test("stress-only failure reason", () => {
+  const f = rank(all, "flip", DEFAULTS).find((x) => x.property.id === "P006")!;
+  expect(f.reason).toBe("$20k profit as listed, but loses $5k if repairs run 20% over and ARV is 10% lower");
 });
 
 test("rent reason with no mortgage", () => {
-  expect(rank(all, "rent", { ...DEFAULTS, down: 100 })[0].reason).toMatch(/, no mortgage$/);
+  expect(rank(all, "rent", { ...DEFAULTS, down: 100 })[0].reason).toMatch(/; no mortgage$/);
 });
 
 test("loses reasons", () => {
   const f = rank(all, "flip", DEFAULTS).find((x) => x.property.id === "P010")!;
-  expect(f.reason).toBe("Loses $87k if repairs run 20% over and ARV is 10% lower");
+  expect(f.reason).toBe("Loses $53k as listed, $87k if repairs run 20% over and ARV is 10% lower");
   const r = rank(all, "rent", DEFAULTS).find((x) => x.property.id === "P010")!;
   expect(r.reason).toBe("Cash flow is −$354/mo after the mortgage");
 });

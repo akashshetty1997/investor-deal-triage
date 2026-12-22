@@ -13,10 +13,10 @@ Maya flips some houses and rents others. About 40 listings land in her inbox eac
 ## What I built
 
 1. **Pick a strategy.** Flip or Rental. Each has its own ranking, because a good flip and a good rental are good for different reasons.
-2. **Read the top 3.** Each card shows the headline number, pass/fail checks (70% rule, stress test, cash flow, DSCR) and one plain sentence: *"$108k profit, still $70k if repairs run 20% over and ARV is 10% lower."*
-3. **See what was held back.** Below the top 3: other passing deals, **Check data** (each with its reason, like *"4 beds in 872 sq ft"*), deals that lose money, and Pending listings, greyed out.
+2. **Read the top 3.** Each card shows the headline number, pass/fail checks (70% rule, stress test, cash flow, DSCR) and one sentence on why it ranks where it does: *"Most profit of 8 flips that pass, $27k ahead of #2; still $70k if repairs run 20% over and ARV is 10% lower."*
+3. **See what was held back.** Below the top 3: other passing deals (rentals that barely cover the mortgage carry a **Thin margin** badge), flips that profit as listed but fail the stress test, **Check data** (each with its reason, like *"4 beds in 872 sq ft"*), deals that lose money, and Pending listings, greyed out.
 4. **Open a deal.** Every cost and return line shows its formula with the real numbers, for both strategies.
-5. **Adjust the assumptions.** Six sliders (rate, down payment, repairs ±, ARV ±, selling costs, hold time). The ranking updates instantly, and the settings live in the URL.
+5. **Adjust the assumptions.** Six sliders (rate, down payment, repairs ±, ARV ±, selling costs, hold time). On a laptop they sit in a panel beside the list, and the list re-ranks while you drag. On a phone they open in a short sheet with the live top 3 pinned above the sliders. The settings live in the URL.
 6. **Shortlist and compare.** Tap the star. The shortlist is saved in Postgres per visitor (anonymous cookie, no login). The compare page puts metrics in rows with one column per deal, and the columns scroll sideways on a phone.
 
 ## Formulas and assumptions
@@ -71,9 +71,10 @@ Each listing lands in exactly one group, checked in this order:
 2. **Pending:** under contract, can't buy. Greyed out, with any data flags still shown.
 3. **Check data:** the data looks wrong.
    - Flags about the house apply to both strategies (fewer than 300 sq ft per bedroom).
-   - Flags about ARV apply to Flip only, because rental math doesn't use ARV (ARV per sq ft more than 2.5 standard deviations from the other listings).
-4. **Loses money:** flip stress profit < 0, or rental cash flow < 0.
-5. **Passing:** the first 3 are the top picks.
+   - Flags about ARV apply to Flip only, because rental math doesn't use ARV (ARV per sq ft more than 2.5 standard deviations from the mean of all valid listings).
+4. **Fails the stress test** (Flip only): profitable as listed, but stress profit < 0.
+5. **Loses money:** flip net profit < 0, or rental cash flow < 0.
+6. **Passing:** the first 3 are the top picks. A passing rental with DSCR below 1.2 gets a "Thin margin" badge.
 
 Within a group, flips sort by net profit (or ROI, with the toggle) and rentals by cash-on-cash return. Ties go by listing id.
 

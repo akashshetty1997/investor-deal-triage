@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, X } from "lucide-react";
 import { money, moneyShort, pct } from "@/lib/format";
-import type { Ranked, Strategy } from "@/lib/rank";
+import { thinMargin, type Ranked, type Strategy } from "@/lib/rank";
 import { maoBadge } from "@/lib/view";
 import { cn } from "@/lib/utils";
 
@@ -77,8 +77,12 @@ export function DealCard({
         {strategy === "rent" && r.rental && (
           <>
             <Check2 ok={r.rental.cashFlow >= 0}>{r.rental.cashFlow >= 0 ? "Positive cash flow" : "Negative cash flow"}</Check2>
-            <Check2 ok={r.rental.dscr === null || r.rental.dscr >= 1.2}>
-              {r.rental.dscr === null ? "No mortgage" : `DSCR ${r.rental.dscr.toFixed(1)}×`}
+            <Check2 ok={!thinMargin(r.rental)}>
+              {r.rental.dscr === null
+                ? "No mortgage"
+                : thinMargin(r.rental)
+                  ? `DSCR ${r.rental.dscr.toFixed(2)}× · thin margin`
+                  : `DSCR ${r.rental.dscr.toFixed(1)}×`}
             </Check2>
           </>
         )}

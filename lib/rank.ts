@@ -1,10 +1,10 @@
 import type { Assumptions } from "./assumptions";
-import { money, moneyShort, pct } from "./format";
+import { money, moneyShort } from "./format";
 import { flip, isValid, okArv, okRent, okRepairs, rental, type FlipResult, type Property, type RentalResult } from "./metrics";
 
 export type Strategy = "flip" | "rent";
 export type FlipSort = "profit" | "roi";
-export type Group = "top" | "pass" | "check" | "loses" | "pending";
+export type Group = "top" | "pass" | "stress" | "check" | "loses" | "pending";
 export type Flag = { kind: "property" | "arv" | "missing"; text: string };
 export type Ranked = {
   property: Property;
@@ -16,7 +16,13 @@ export type Ranked = {
   reason: string;
 };
 
-export const GROUP_ORDER: Group[] = ["top", "pass", "check", "loses", "pending"];
+export const GROUP_ORDER: Group[] = ["top", "pass", "stress", "check", "loses", "pending"];
+
+// Lenders usually want rent to cover the mortgage at least 1.2×. Below that a rental still passes
+// (cash flow is positive) but is marked as a thin margin.
+export const DSCR_MIN = 1.2;
+// Thin-margin text uses two decimals so 1.17 never reads as "1.2×" next to the 1.2× bar.
+export const thinMargin = (r: RentalResult | null): boolean => r !== null && r.dscr !== null && r.dscr < DSCR_MIN;
 
 const MIN_SQFT_PER_BED = 300;
 const ARV_Z_LIMIT = 2.5;
@@ -75,8 +81,9 @@ function groupOf(p: Property, fl: Flag[], s: Strategy, f: FlipResult | null, r: 
   if (fl.some((x) => x.kind === "missing")) return "check";
   if (p.status === "Pending") return "pending";
   if (fl.length) return "check";
-  const loses = s === "flip" ? f!.stressProfit < 0 : r!.cashFlow < 0;
-  return loses ? "loses" : "pass";
+  if (s === "rent") return r!.cashFlow < 0 ? "loses" : "pass";
+  if (f!.stressProfit >= 0) return "pass";
+  return f!.netProfit >= 0 ? "stress" : "loses";
 }
 
 function reasonOf(x: Omit<Ranked, "reason" | "position">, s: Strategy): string {
@@ -84,12 +91,14 @@ function reasonOf(x: Omit<Ranked, "reason" | "position">, s: Strategy): string {
   if (group === "check") return x.flags.map((fl) => fl.text).join("; ");
   if (group === "pending") return ["Under contract — can't buy", ...x.flags.map((fl) => fl.text)].join("; ");
   if (s === "flip") {
-    if (group === "loses") return `Loses ${moneyShort(-f!.stressProfit)} ${STRESS_TEXT}`;
-    return `${moneyShort(f!.netProfit)} profit, still ${moneyShort(f!.stressProfit)} ${STRESS_TEXT}`;
+    if (group === "stress") return `${moneyShort(f!.netProfit)} profit as listed, but loses ${moneyShort(-f!.stressProfit)} ${STRESS_TEXT}`;
+    if (group === "loses") return `Loses ${moneyShort(-f!.netProfit)} as listed, ${moneyShort(-f!.stressProfit)} ${STRESS_TEXT}`;
+    return `still ${moneyShort(f!.stressProfit)} ${STRESS_TEXT}`;
   }
   if (group === "loses") return `Cash flow is ${money(r!.cashFlow / 12)}/mo after the mortgage`;
-  const cover = r!.dscr === null ? "no mortgage" : `covers the mortgage ${r!.dscr.toFixed(1)}×`;
-  return `${money(r!.cashFlow / 12)}/mo cash flow, ${pct(r!.coc)} cash-on-cash, ${cover}`;
+  if (r!.dscr === null) return "no mortgage";
+  if (thinMargin(r)) return `thin margin: covers the mortgage only ${r!.dscr.toFixed(2)}× (lenders usually want ${DSCR_MIN}×)`;
+  return `covers the mortgage ${r!.dscr.toFixed(1)}×`;
 }
 
 // Gate, then sort, then explain (spec §6). Invalid listings (no usable price) are excluded.
@@ -117,10 +126,29 @@ export function rank(all: Property[], s: Strategy, a: Assumptions, sort: FlipSor
     return x.property.id.localeCompare(y.property.id);
   });
 
+  // Passing deals explain their rank (the headline already shows the numbers), then their safety margin.
+  const passing = items.filter((x) => x.group === "pass");
+  const noun = s === "flip" ? "flip" : "rental";
+  const name = s === "rent" ? "cash-on-cash" : sort === "roi" ? "ROI" : "profit";
+  const gap = (d: number) => (name === "profit" ? moneyShort(d) : `${(d * 100).toFixed(1)} pts`);
+  const rankText = (k: number): string => {
+    if (passing.length === 1) return `The only ${noun} that passes`;
+    const m = (i: number) => metric(passing[i])!;
+    if (k === 0) {
+      const d = m(0) - m(1);
+      if (d === 0) return `Tied with #2 on ${name}`;
+      return `${name === "profit" ? "Most profit" : `Best ${name}`} of ${passing.length} ${noun}s that pass, ${gap(d)} ahead of #2`;
+    }
+    const d = m(k - 1) - m(k);
+    if (d === 0) return `Tied with #${k} on ${name}`;
+    return name === "profit" ? `${gap(d)} less profit than #${k}` : `${gap(d)} lower ${name} than #${k}`;
+  };
+
   let pos = 0;
   return items.map((x) => {
     const group: Group = x.group === "pass" && pos < 3 ? "top" : x.group;
     const position = x.group === "pass" ? ++pos : null;
-    return { ...x, group, position, reason: reasonOf({ ...x, group }, s) };
+    const why = reasonOf({ ...x, group }, s);
+    return { ...x, group, position, reason: position ? `${rankText(position - 1)}; ${why}` : why };
   });
 }

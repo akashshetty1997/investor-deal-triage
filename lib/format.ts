@@ -18,6 +18,8 @@ export function moneyShort(n: number | null): string {
 
 export function pct(n: number | null, digits = 0): string {
   if (!ok(n)) return "—";
-  const s = (Math.abs(n) * 100).toFixed(digits);
+  let s = (Math.abs(n) * 100).toFixed(digits);
+  // A small real loss or gain must not read as "0%": show one more decimal.
+  if (Number(s) === 0 && n !== 0) s = (Math.abs(n) * 100).toFixed(digits + 1);
   return `${n < 0 && Number(s) !== 0 ? MINUS : ""}${s}%`;
 }

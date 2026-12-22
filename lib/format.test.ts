@@ -16,6 +16,12 @@ test("moneyShort", () => {
 test("pct", () => {
   expect(pct(0.2338)).toBe("23%");
   expect(pct(0.1564, 1)).toBe("15.6%");
+  expect(pct(0)).toBe("0%");
+});
+test("pct never rounds a small non-zero value to 0%", () => {
+  expect(pct(-0.0034)).toBe("−0.3%");
+  expect(pct(-0.0013)).toBe("−0.1%");
+  expect(pct(0.004)).toBe("0.4%");
 });
 
 test("non-finite and null render as a dash", () => {

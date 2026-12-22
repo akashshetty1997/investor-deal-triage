@@ -24,6 +24,10 @@ test("assumption summary", () => {
   expect(assumptionSummary({ ...DEFAULTS, rate: 6.25, rep: 20, arv: -10 })).toBe("6.25% rate · repairs +20% · ARV −10%");
 });
 
+test("assumption summary per strategy shows only inputs that strategy uses", () => {
+  expect(assumptionSummary(DEFAULTS, "rent")).toBe("7% rate · 25% down · repairs 0%");
+  expect(assumptionSummary({ ...DEFAULTS, rep: 10, arv: -10 }, "flip")).toBe("repairs +10% · ARV −10% · 6-mo hold");
+});
 test("70% rule badge", () => {
   expect(maoBadge(flip(byId("P021"), DEFAULTS)!)).toEqual({ ok: true, text: "70% rule +$36k" });
   expect(maoBadge(flip(byId("P007"), DEFAULTS)!)).toEqual({ ok: false, text: "70% rule −$1k" });

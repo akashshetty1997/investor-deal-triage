@@ -9,6 +9,7 @@ export const GROUP_LABEL: Record<Group, string> = {
   top: "Top picks",
   pass: "Other deals that pass",
   check: "Check data",
+  stress: "Profitable, but fails the stress test",
   loses: "Loses money",
   pending: "Pending — can't buy",
 };
@@ -38,7 +39,10 @@ export function viewQuery(a: Assumptions, v: View): string {
 
 const signedPct = (n: number) => (n > 0 ? `+${n}%` : n < 0 ? `−${-n}%` : "0%");
 
-export function assumptionSummary(a: Assumptions): string {
+// Per strategy, only the inputs that strategy's math uses (flips are all cash; rentals ignore ARV).
+export function assumptionSummary(a: Assumptions, s?: Strategy): string {
+  if (s === "rent") return `${a.rate}% rate · ${a.down}% down · repairs ${signedPct(a.rep)}`;
+  if (s === "flip") return `repairs ${signedPct(a.rep)} · ARV ${signedPct(a.arv)} · ${a.hold}-mo hold`;
   return `${a.rate}% rate · repairs ${signedPct(a.rep)} · ARV ${signedPct(a.arv)}`;
 }
 

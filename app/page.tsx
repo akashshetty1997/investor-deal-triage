@@ -13,7 +13,7 @@ async function Listings() {
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6">
+    <main className="mx-auto w-full max-w-2xl px-4 lg:max-w-6xl pb-16 pt-6">
       <Suspense
         fallback={
           <div>

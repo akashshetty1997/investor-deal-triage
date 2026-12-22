@@ -34,6 +34,7 @@ Maya is a part-time flipper and landlord. About 40 listings arrive each week, an
 - **Tax and insurance rates are rough state-level estimates.** If they are wrong, holding costs and NOI shift. Texas matters most: 14 of 30 listings, at 1.8%.
 - **No HOA.** Townhouse rental returns are probably overstated.
 - **The seed rents are generous** (median 1.17% of price per month), so most rentals pass. With real rents, more would land in "Loses money", and the ranking logic would not change.
+- **Thin-margin rentals still pass.** The pass rule is positive cash flow after the mortgage. On the seed data, rentals #17–19 clear it by only $19–87/mo, with DSCR 1.03–1.11, below the 1.2× lenders usually want. Failing them would put a lending rule inside a returns ranking, and they already rank last among passing rentals. Instead they carry a "Thin margin" badge, and their reason states the coverage, so Maya sees the risk and still has the option.
 - **Cap rate = NOI / price.** This is the market convention. Some investors divide by price plus repairs.
 
 ## What I cut
@@ -52,6 +53,15 @@ Login and accounts, saved searches and alerts, an admin editor, AI-written deal 
   - Several rules were untested.
 
   Each fix started with a failing test.
+
+## Changes after testing on a phone and a laptop
+
+- **"Loses money" was hiding profitable flips.** 10 of its 14 flips make money at the listed numbers and lose only in the stress case. They now have their own group, "Profitable, but fails the stress test". "Loses money" keeps the 4 that lose at listed numbers.
+- **The "Why" line repeated the headline.** It now explains the rank: the gap to the deal above, plus the safety margin the headline doesn't show (stress-case profit, or mortgage coverage).
+- **Negative returns showed as "0%".** A −0.3% cash-on-cash rounded to 0. Percentages that round to zero now get one more decimal.
+- **The summary line showed inputs the strategy doesn't use.** Rental shows rate, down payment and repairs. Flip shows repairs, ARV and hold time (flips are bought all cash).
+- **The sliders hid the ranking.** On wide screens they now sit in a sticky panel beside the list, which re-ranks while you drag. The URL is written once, on release. On a phone the sheet is shorter and pins the live top 3 above the sliders.
+- **Tap targets and contrast.** Every control is at least 44×44 px, and Pending rows use muted text (4.7:1) instead of transparency.
 
 ## Hosting and cost
 
