@@ -52,4 +52,17 @@
 
 ## Full history
 
-_Add the exported Claude Code session link or transcript file path here._
+All transcripts are in [ai-history/](ai-history/). Each `.jsonl` is the full raw record. Each `.md` is a readable export with system reminders, thinking and long tool output trimmed. Before committing, every file was scanned for secrets, and the user's email and name were replaced with `[REDACTED]`. No real credentials were found.
+
+- **Main session** ([main-session.md](ai-history/main-session.md), 2026-12-22, about 04:30 to 18:00 UTC). This was one long Claude Code session, compacted several times. It covered:
+  - exploring the brief, the design doc and the plan
+  - the nine TDD tasks, Neon setup and Vercel deploys
+  - fixes from manual testing (two-column layout, thin margin, split "Loses money" group, Why lines that explain the rank)
+  - the UI audit and polish pass (tap targets, contrast, skeleton, toasts with Undo, summary strip)
+  - the "skip" chip and "Rental only" sliders
+  - three theme previews, then the navy restyle
+  - fixing untrue lines in this log and DECISION_LOG
+  - this export
+- **Builder check on the design doc** ([subagents/builder-check-on-design-doc.md](ai-history/subagents/builder-check-on-design-doc.md), 04:33 to 04:50 UTC). A fresh agent read the design doc as a builder would and listed open questions before planning.
+- **Review of return math and ranking** ([subagents/review-return-math-and-ranking.md](ai-history/subagents/review-return-math-and-ranking.md), 04:59 to 05:18 UTC). An independent review after Task 3 of the flip and rental formulas, the flags and the ranking order.
+- **Final whole-branch code review** ([subagents/final-whole-branch-code-review.md](ai-history/subagents/final-whole-branch-code-review.md), 05:47 to 05:51 UTC). A fresh review of the full branch after the nine tasks. Its findings were fixed in commit 0c9db46.
