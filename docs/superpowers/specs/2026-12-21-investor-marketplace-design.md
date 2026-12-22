@@ -119,7 +119,7 @@ Data flags come in two kinds. **Property flags** (about the house itself) apply 
 
 **Reason line for top-3 and passing cards.** Built from a deterministic template, no AI:
 - Flip: "$108k profit, still $70k if repairs run 20% over and ARV is 10% lower" (plus "passes 70% rule by $36k" or "misses 70% rule by $1k" as a badge).
-- Rental: "$1,520/mo cash flow, 23% cash-on-cash, covers the mortgage 2.6×".
+- Rental: "$1,521/mo cash flow, 23% cash-on-cash, covers the mortgage 2.6×".
 
 Expected on the seed data: flip top 3 = P021, P023, P011; rental top 3 = P021, P004, P024.
 
