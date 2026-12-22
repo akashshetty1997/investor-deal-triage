@@ -4,7 +4,7 @@ Helps a real estate investor turn 40 weekly listings into the 3 worth a closer l
 
 **Live URL:** https://investor-deal-triage.vercel.app
 **Track:** 1. Investor Marketplace
-**Video walkthrough:** _link to be added_
+**Video walkthrough:** https://www.youtube.com/watch?v=IYxqxC0d1_g
 
 ## The problem
 
