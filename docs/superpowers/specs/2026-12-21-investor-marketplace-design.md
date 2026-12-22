@@ -104,7 +104,7 @@ Tax and insurance rates are rough estimates. The UI labels them as estimates. AR
 
 Each listing goes into **exactly one** group for the active strategy. Groups are checked in this order:
 
-1. **Can't score.** Price missing or ≤ 0 → excluded from the app entirely (invalid). A required estimate is missing (flip: arv or repairs; rental: rent or repairs) → shown under Check data with the reason "Missing after-repair value".
+1. **Can't score.** Price missing or ≤ 0 → excluded from the app entirely (invalid). A required estimate is missing or impossible (flip: arv or repairs; rental: rent or repairs) → shown under Check data with the reason "Missing after-repair value", or for impossible values "Repair estimate is negative" / "After-repair value is zero or negative" / "Rent estimate is zero or negative". Zero repairs is allowed (turnkey). Added after the Task 3 code review.
 2. **Pending** (`status = Pending`): its own greyed group at the bottom, labeled "Under contract — can't buy". Its flags and numbers are still shown.
 3. **Check data:** any data flag that applies to the active strategy (below). Each shows its plain-words reason(s).
 4. **Loses money:** flip `stress_profit < 0`; rental `cash_flow < 0`. The reason says which, for example "Loses $23k if repairs run 20% over and ARV is 10% lower".
@@ -112,7 +112,7 @@ Each listing goes into **exactly one** group for the active strategy. Groups are
 
 Data flags come in two kinds. **Property flags** (about the house itself) apply to both strategies. **ARV flags** apply to Flip only, because rental math does not use ARV:
 - Property flag: `sqft / beds < 300` → "{beds} beds in {sqft} sq ft"
-- ARV flag (Flip only): ARV $/sqft more than 2.5 standard deviations from the mean of the loaded listings → "After-repair value of ${x}/sq ft is far above similar listings (typical ${median})". Use sample std, the same as the exploration script. The mean and std are computed only over valid listings that have both ARV and sqft (builder's call: invalid rows must not skew the baseline).
+- ARV flag (Flip only): ARV $/sqft more than 2.5 standard deviations from the mean of the loaded listings → "After-repair value of ${x}/sq ft is far above similar listings (typical ${median})". The text says "below" for a low outlier. Use sample std, the same as the exploration script. The mean and std are computed only over valid listings that have both ARV and sqft (builder's call: invalid rows must not skew the baseline).
 - On the seed data, Flip flags P007, P019, P028, P029. Rental flags P007, P028, P029 (P019's only flag is about ARV, so under Rental it falls to Loses money: cash flow −$3,310/yr). P028 is Pending, so it shows in Pending with its flag reason in both strategies.
 
 **Sort within each group:** flip by `net_profit` desc (toggle to `roi`); rental by `coc` desc. Ties break by id ascending. Null metrics sort last.

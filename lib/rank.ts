@@ -1,6 +1,6 @@
 import type { Assumptions } from "./assumptions";
 import { money, moneyShort, pct } from "./format";
-import { flip, isValid, rental, type FlipResult, type Property, type RentalResult } from "./metrics";
+import { flip, isValid, okArv, okRent, okRepairs, rental, type FlipResult, type Property, type RentalResult } from "./metrics";
 
 export type Strategy = "flip" | "rent";
 export type FlipSort = "profit" | "roi";
@@ -27,7 +27,7 @@ const has = (v: number | null): v is number => typeof v === "number" && Number.i
 // Mean, sample std and median of ARV $/sqft over valid listings that have both values.
 function arvPsfStats(all: Property[]) {
   const xs = all
-    .filter((p) => isValid(p) && has(p.arv_estimate) && has(p.sqft) && p.sqft > 0)
+    .filter((p) => isValid(p) && okArv(p.arv_estimate) && has(p.sqft) && p.sqft > 0)
     .map((p) => p.arv_estimate! / p.sqft!);
   if (xs.length < 2) return null;
   const mean = xs.reduce((s, x) => s + x, 0) / xs.length;
@@ -41,21 +41,30 @@ function arvPsfStats(all: Property[]) {
 // Property flags apply to both strategies; ARV flags to flip only, since rental math ignores ARV.
 export function flags(p: Property, all: Property[], s: Strategy): Flag[] {
   const out: Flag[] = [];
-  if (s === "flip" && !has(p.arv_estimate)) out.push({ kind: "missing", text: "Missing after-repair value" });
-  if (!has(p.repair_estimate)) out.push({ kind: "missing", text: "Missing repair estimate" });
-  if (s === "rent" && !has(p.rent_estimate_monthly)) out.push({ kind: "missing", text: "Missing rent estimate" });
+  // An unusable estimate (missing, or a value that can't be right) blocks scoring for that strategy.
+  const estimate = (v: number | null, ok: boolean, missing: string, bad: string) => {
+    if (!ok) out.push({ kind: "missing", text: has(v) ? bad : missing });
+  };
+  if (s === "flip") {
+    estimate(p.arv_estimate, okArv(p.arv_estimate), "Missing after-repair value", "After-repair value is zero or negative");
+  }
+  estimate(p.repair_estimate, okRepairs(p.repair_estimate), "Missing repair estimate", "Repair estimate is negative");
+  if (s === "rent") {
+    estimate(p.rent_estimate_monthly, okRent(p.rent_estimate_monthly), "Missing rent estimate", "Rent estimate is zero or negative");
+  }
 
   if (has(p.beds) && has(p.sqft) && p.beds > 0 && p.sqft / p.beds < MIN_SQFT_PER_BED) {
     out.push({ kind: "property", text: `${p.beds} beds in ${p.sqft.toLocaleString("en-US")} sq ft` });
   }
 
-  if (s === "flip" && has(p.arv_estimate) && has(p.sqft) && p.sqft > 0) {
+  if (s === "flip" && okArv(p.arv_estimate) && has(p.sqft) && p.sqft > 0) {
     const st = arvPsfStats(all);
     const psf = p.arv_estimate / p.sqft;
-    if (st && st.std > 0 && Math.abs((psf - st.mean) / st.std) > ARV_Z_LIMIT) {
+    const z = st && st.std > 0 ? (psf - st.mean) / st.std : 0;
+    if (st && Math.abs(z) > ARV_Z_LIMIT) {
       out.push({
         kind: "arv",
-        text: `After-repair value of $${Math.round(psf)}/sq ft is far above similar listings (typical $${Math.round(st.median)})`,
+        text: `After-repair value of $${Math.round(psf)}/sq ft is far ${z > 0 ? "above" : "below"} similar listings (typical $${Math.round(st.median)})`,
       });
     }
   }
@@ -73,7 +82,7 @@ function groupOf(p: Property, fl: Flag[], s: Strategy, f: FlipResult | null, r: 
 function reasonOf(x: Omit<Ranked, "reason" | "position">, s: Strategy): string {
   const { group, flip: f, rental: r } = x;
   if (group === "check") return x.flags.map((fl) => fl.text).join("; ");
-  if (group === "pending") return "Under contract — can't buy";
+  if (group === "pending") return ["Under contract — can't buy", ...x.flags.map((fl) => fl.text)].join("; ");
   if (s === "flip") {
     if (group === "loses") return `Loses ${moneyShort(-f!.stressProfit)} ${STRESS_TEXT}`;
     return `${moneyShort(f!.netProfit)} profit, still ${moneyShort(f!.stressProfit)} ${STRESS_TEXT}`;

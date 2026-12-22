@@ -32,7 +32,7 @@ test("flip by ROI", () => {
 test("rent groups on seed", () => {
   const r = rank(all, "rent", DEFAULTS);
   expect(ids(r, "top")).toEqual(["P021", "P004", "P024"]);
-  expect(ids(r, "check").sort()).toEqual(["P007", "P029"]);
+  expect(ids(r, "check")).toEqual(["P029", "P007"]); // coc desc: 11.6% / 1.5%
   expect(ids(r, "loses").sort()).toEqual(["P002", "P005", "P010", "P019"]);
 });
 
@@ -61,7 +61,7 @@ test("pending beats check (P028)", () => {
   const p = rank(all, "flip", DEFAULTS).find((x) => x.property.id === "P028")!;
   expect(p.group).toBe("pending");
   expect(p.flags).toHaveLength(1);
-  expect(p.reason).toBe("Under contract — can't buy");
+  expect(p.reason).toBe("Under contract — can't buy; 5 beds in 1,453 sq ft");
 });
 
 test("missing ARV → check with reason, still rentable", () => {
@@ -114,4 +114,39 @@ test("positions", () => {
   const r = rank(all, "flip", DEFAULTS);
   expect(r.slice(0, 8).map((x) => x.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   expect(r[8].position).toBeNull();
+});
+
+test("ARV flag says below for a low outlier", () => {
+  const base = byId("P021");
+  const data = Array.from({ length: 10 }, (_, i) => ({ ...base, id: `X${i}`, sqft: 2000, arv_estimate: 300000 + i * 2000 }));
+  data.push({ ...base, id: "LOW", sqft: 2000, arv_estimate: 200000 });
+  expect(flags(data.at(-1)!, data, "flip").map((f) => f.text)).toEqual([
+    "After-repair value of $100/sq ft is far below similar listings (typical $154)",
+  ]);
+});
+
+test("ARV baseline ignores invalid listings", () => {
+  const data = withChange("P021", { list_price: 0, arv_estimate: 10_000_000 });
+  expect(flags(byId("P029"), data, "flip").map((f) => f.kind)).toEqual(["property", "arv"]);
+});
+
+test("negative repairs or non-positive ARV/rent are unusable, not a top deal", () => {
+  const neg = rank(withChange("P010", { repair_estimate: -200000 }), "flip", DEFAULTS).find((x) => x.property.id === "P010")!;
+  expect(neg.group).toBe("check");
+  expect(neg.reason).toBe("Repair estimate is negative");
+  const arv0 = rank(withChange("P021", { arv_estimate: 0 }), "flip", DEFAULTS).find((x) => x.property.id === "P021")!;
+  expect(arv0.reason).toBe("After-repair value is zero or negative");
+  const rent0 = rank(withChange("P021", { rent_estimate_monthly: -5 }), "rent", DEFAULTS).find((x) => x.property.id === "P021")!;
+  expect(rent0.reason).toBe("Rent estimate is zero or negative");
+});
+
+test("ties break by id ascending", () => {
+  const base = byId("P021");
+  const r = rank([{ ...base, id: "P900" }, { ...base, id: "P899" }], "flip", DEFAULTS);
+  expect(r.map((x) => x.property.id)).toEqual(["P899", "P900"]);
+});
+
+test("null metric sorts last within its group", () => {
+  const r = rank(withChange("P021", { arv_estimate: null }), "flip", DEFAULTS);
+  expect(ids(r, "check")).toEqual(["P007", "P029", "P019", "P021"]);
 });

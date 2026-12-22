@@ -86,3 +86,31 @@ test("price ≤ 0 or null is invalid", () => {
 test("unknown state uses 1.2% default", () => {
   expect(taxRateFor("ZZ")).toEqual({ rate: 0.012, estimatedDefault: true });
 });
+
+test("ARV adjustment −10% applies to flip", () => {
+  const f = flip(byId("P021"), { ...DEFAULTS, arv: -10 })!;
+  expect(f.arv).toBeCloseTo(324000, 2);
+  expect(f.netProfit).toBeCloseTo(75132, 2);
+});
+
+test("hold months drive carry", () => {
+  const f = flip(byId("P021"), { ...DEFAULTS, hold: 12 })!;
+  expect(f.carry).toBeCloseTo(6336, 2);
+  expect(f.netProfit).toBeCloseTo(105084, 2);
+});
+
+test("stress profit uses the selling cost assumption", () => {
+  expect(flip(byId("P021"), { ...DEFAULTS, sell: 6 })!.stressProfit).toBeCloseTo(76212, 2);
+});
+
+test("repairs adjustment applies to rental cash in", () => {
+  expect(rental(byId("P021"), { ...DEFAULTS, rep: 20 })!.cashIn).toBeCloseTo(83430, 2);
+});
+
+test("negative repairs or non-positive ARV/rent → null", () => {
+  expect(flip({ ...byId("P021"), repair_estimate: -1 }, DEFAULTS)).toBeNull();
+  expect(rental({ ...byId("P021"), repair_estimate: -1 }, DEFAULTS)).toBeNull();
+  expect(flip({ ...byId("P021"), arv_estimate: 0 }, DEFAULTS)).toBeNull();
+  expect(rental({ ...byId("P021"), rent_estimate_monthly: 0 }, DEFAULTS)).toBeNull();
+  expect(flip({ ...byId("P021"), repair_estimate: 0 }, DEFAULTS)).not.toBeNull(); // turnkey: zero repairs is fine
+});

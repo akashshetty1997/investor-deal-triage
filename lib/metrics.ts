@@ -53,13 +53,18 @@ export type RentalResult = {
 
 const num = (v: number | null): v is number => typeof v === "number" && Number.isFinite(v);
 
+// Usable estimates: ARV and rent must be positive; zero repairs (turnkey) is fine, negative is not.
+export const okArv = (v: number | null): v is number => num(v) && v > 0;
+export const okRepairs = (v: number | null): v is number => num(v) && v >= 0;
+export const okRent = (v: number | null): v is number => num(v) && v > 0;
+
 export function isValid(p: Property): boolean {
   return num(p.list_price) && p.list_price > 0;
 }
 
 // Renovate-and-resell, all cash (spec §5).
 export function flip(p: Property, a: Assumptions): FlipResult | null {
-  if (!isValid(p) || !num(p.arv_estimate) || !num(p.repair_estimate)) return null;
+  if (!isValid(p) || !okArv(p.arv_estimate) || !okRepairs(p.repair_estimate)) return null;
   const price = p.list_price!;
   const arv = p.arv_estimate * (1 + a.arv / 100);
   const repairs = p.repair_estimate * (1 + a.rep / 100);
@@ -93,7 +98,7 @@ export function flip(p: Property, a: Assumptions): FlipResult | null {
 
 // Buy-and-hold, financed, year 1, pre-tax (spec §5). Cap rate = NOI / price.
 export function rental(p: Property, a: Assumptions): RentalResult | null {
-  if (!isValid(p) || !num(p.rent_estimate_monthly) || !num(p.repair_estimate)) return null;
+  if (!isValid(p) || !okRent(p.rent_estimate_monthly) || !okRepairs(p.repair_estimate)) return null;
   const price = p.list_price!;
   const repairs = p.repair_estimate * (1 + a.rep / 100);
   const taxRate = taxRateFor(p.state).rate;
