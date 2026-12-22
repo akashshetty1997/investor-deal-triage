@@ -87,7 +87,7 @@ export function DealList({ properties, shortlistIds }: { properties: Property[];
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <div className="flex items-center gap-2">
-              <AssumptionsSheet value={a} onChange={onChange} onCommit={onCommit} preview={<TopPreview top={top} strategy={v.s} />} />
+              <AssumptionsSheet strategy={v.s} value={a} onChange={onChange} onCommit={onCommit} preview={<TopPreview top={top} strategy={v.s} />} />
               <p className="text-muted-foreground tabular-nums">{assumptionSummary(a, v.s)}</p>
             </div>
             {v.s === "flip" && (
@@ -167,7 +167,7 @@ export function DealList({ properties, shortlistIds }: { properties: Property[];
             Assumptions
           </h2>
           <p className="mb-4 text-sm text-muted-foreground">Drag a slider and the list re-ranks as you go.</p>
-          <AssumptionsPanel value={a} onChange={onChange} onCommit={onCommit} />
+          <AssumptionsPanel strategy={v.s} value={a} onChange={onChange} onCommit={onCommit} />
         </aside>
       </div>
     </div>

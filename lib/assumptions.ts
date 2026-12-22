@@ -59,6 +59,9 @@ export function toQuery(a: Assumptions, extra: Record<string, string> = {}): str
   return q.toString();
 }
 
+// Flips are bought all cash, so financing inputs only change rental numbers.
+export const onlyFor = (k: keyof Assumptions): "rent" | null => (k === "rate" || k === "down" ? "rent" : null);
+
 export const STEPS: Record<keyof Assumptions, number> = { rate: 0.25, down: 5, rep: 5, arv: 5, sell: 0.5, hold: 1 };
 
 // Round a slider value to its step and range, so the URL never carries float noise like 6.4999999.

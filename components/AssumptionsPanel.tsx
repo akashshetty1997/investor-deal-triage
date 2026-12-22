@@ -1,10 +1,12 @@
 "use client";
 
 import { useId } from "react";
-import { DEFAULTS, FIXED, RANGES, snap, STEPS, type Assumptions } from "@/lib/assumptions";
+import { DEFAULTS, FIXED, onlyFor, RANGES, snap, STEPS, type Assumptions } from "@/lib/assumptions";
 import { money, pct } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import type { Strategy } from "@/lib/rank";
+import { cn } from "@/lib/utils";
 
 const signed = (v: number) => (v > 0 ? `+${v}%` : v < 0 ? `−${-v}%` : "as listed");
 const FIELDS: { k: keyof Assumptions; label: string; fmt: (v: number) => string }[] = [
@@ -18,10 +20,12 @@ const FIELDS: { k: keyof Assumptions; label: string; fmt: (v: number) => string 
 
 // Sliders change the ranking live (onChange); the URL is written once, on release (onCommit).
 export function AssumptionsPanel({
+  strategy,
   value,
   onChange,
   onCommit,
 }: {
+  strategy: Strategy;
   value: Assumptions;
   onChange: (a: Assumptions) => void;
   onCommit: (a: Assumptions) => void;
@@ -33,26 +37,34 @@ export function AssumptionsPanel({
 
   return (
     <div className="space-y-5">
-      {FIELDS.map(({ k, label, fmt }) => (
-        <div key={k} className="space-y-2">
-          <div className="flex items-baseline justify-between">
-            <label id={`${id}-${k}`} className="text-sm font-medium">
-              {label}
-            </label>
-            <span className="text-sm tabular-nums text-muted-foreground">{fmt(value[k])}</span>
+      {FIELDS.map(({ k, label, fmt }) => {
+        // Inputs the current strategy ignores are greyed and locked (e.g. financing on a cash flip).
+        const off = onlyFor(k) !== null && onlyFor(k) !== strategy;
+        return (
+          <div key={k} className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <label id={`${id}-${k}`} className={cn("text-sm font-medium", off && "text-muted-foreground")}>
+                {label}
+                {off && (
+                  <span className="ml-2 rounded-full border px-2 py-0.5 text-xs font-normal">Rental only</span>
+                )}
+              </label>
+              <span className="text-sm tabular-nums text-muted-foreground">{fmt(value[k])}</span>
+            </div>
+            <Slider
+              disabled={off}
+              aria-labelledby={`${id}-${k}`}
+              aria-valuetext={fmt(value[k])}
+              min={RANGES[k][0]}
+              max={RANGES[k][1]}
+              step={STEPS[k]}
+              value={[value[k]]}
+              onValueChange={([v]) => onChange({ ...value, [k]: snap(k, v) })}
+              onValueCommit={([v]) => onCommit({ ...value, [k]: snap(k, v) })}
+            />
           </div>
-          <Slider
-            aria-labelledby={`${id}-${k}`}
-            aria-valuetext={fmt(value[k])}
-            min={RANGES[k][0]}
-            max={RANGES[k][1]}
-            step={STEPS[k]}
-            value={[value[k]]}
-            onValueChange={([v]) => onChange({ ...value, [k]: snap(k, v) })}
-            onValueCommit={([v]) => onCommit({ ...value, [k]: snap(k, v) })}
-          />
-        </div>
-      ))}
+        );
+      })}
 
       <Button
         variant="ghost"

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DEFAULTS, parseAssumptions, toQuery } from "./assumptions";
+import { DEFAULTS, onlyFor, parseAssumptions, toQuery } from "./assumptions";
 
 test("empty → defaults", () => {
   expect(parseAssumptions({})).toEqual(DEFAULTS);
@@ -22,4 +22,10 @@ test("out of range clamps", () => {
 test("toQuery omits defaults", () => {
   expect(toQuery(DEFAULTS)).toBe("");
   expect(toQuery({ ...DEFAULTS, rate: 6.5 }, { s: "rent" })).toBe("rate=6.5&s=rent");
+});
+
+test("mortgage rate and down payment only affect rentals (flips are cash)", () => {
+  expect(onlyFor("rate")).toBe("rent");
+  expect(onlyFor("down")).toBe("rent");
+  expect(onlyFor("rep")).toBeNull();
 });

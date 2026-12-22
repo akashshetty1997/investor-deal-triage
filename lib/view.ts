@@ -51,9 +51,10 @@ export function maoBadge(f: FlipResult): { ok: boolean; text: string } {
   return { ok, text: `70% rule ${ok ? "+" : ""}${moneyShort(f.maoGap)}` };
 }
 
-export type StripItem = { key: "total" | "pass" | "check" | "pending"; count: number; label: string; group: Group | null };
+export type StripItem = { key: "total" | "pass" | "skip" | "check" | "pending"; count: number; label: string; group: Group | null };
 
-// The one-line "this week" summary above the top 3. Each non-zero group count opens that group.
+// The one-line "this week" summary above the top 3. The four group counts add up to the total;
+// each non-zero one opens its group. "Skip" opens the stress-test group, or Loses money when there is none.
 export function summaryStrip(ranked: Ranked[], total: number): StripItem[] {
   const n = (...g: Group[]) => ranked.filter((r) => g.includes(r.group)).length;
   const item = (key: StripItem["key"], count: number, label: string, group: Group): StripItem => ({
@@ -66,6 +67,7 @@ export function summaryStrip(ranked: Ranked[], total: number): StripItem[] {
   return [
     { key: "total", count: total, label: "listings this week", group: null },
     item("pass", n("top", "pass"), "pass", "pass"),
+    item("skip", n("stress", "loses"), "skip", n("stress") ? "stress" : "loses"),
     item("check", check, check === 1 ? "needs a data check" : "need a data check", "check"),
     item("pending", n("pending"), "pending", "pending"),
   ];

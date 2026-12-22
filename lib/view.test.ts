@@ -39,8 +39,17 @@ const strip = (s: "flip" | "rent", a = DEFAULTS) =>
   summaryStrip(rank(all, s, a), all.length).map(({ count, label, group }) => `${count} ${label}${group ? ` →${group}` : ""}`);
 
 test("summary strip counts per strategy, with the group each number opens", () => {
-  expect(strip("flip")).toEqual(["30 listings this week", "8 pass →pass", "3 need a data check →check", "5 pending →pending"]);
-  expect(strip("rent")).toEqual(["30 listings this week", "19 pass →pass", "2 need a data check →check", "5 pending →pending"]);
+  expect(strip("flip")).toEqual(["30 listings this week", "8 pass →pass", "14 skip →stress", "3 need a data check →check", "5 pending →pending"]);
+  // Rental has no stress group, so "skip" opens Loses money
+  expect(strip("rent")).toEqual(["30 listings this week", "19 pass →pass", "4 skip →loses", "2 need a data check →check", "5 pending →pending"]);
+});
+
+test("summary strip: the four counts always add up to the total", () => {
+  for (const s of ["flip", "rent"] as const)
+    for (const a of [DEFAULTS, { ...DEFAULTS, rate: 15, rep: 50, arv: -20 }, { ...DEFAULTS, rate: 0, down: 100 }]) {
+      const [total, ...rest] = summaryStrip(rank(all, s, a), all.length);
+      expect(rest.reduce((n, x) => n + x.count, 0)).toBe(total.count);
+    }
 });
 
 test("summary strip follows the assumptions", () => {
