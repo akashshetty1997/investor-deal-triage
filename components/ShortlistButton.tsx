@@ -6,8 +6,8 @@ import { toggleShortlist } from "@/app/actions";
 import { cn } from "@/lib/utils";
 
 export function ShortlistButton({ propertyId, initial, label = false }: { propertyId: string; initial: boolean; label?: boolean }) {
-  const [saved, setSaved] = useState(initial);
-  const [optimistic, setOptimistic] = useOptimistic(saved);
+  // `initial` is the server's truth; the action revalidates, so it refreshes even on pages kept alive by Activity.
+  const [optimistic, setOptimistic] = useOptimistic(initial);
   const [failed, setFailed] = useState(false);
   const [pending, start] = useTransition();
 
@@ -17,8 +17,7 @@ export function ShortlistButton({ propertyId, initial, label = false }: { proper
       setFailed(false);
       setOptimistic(next);
       const res = await toggleShortlist(propertyId, next);
-      if (res.ok) setSaved(next);
-      else setFailed(true); // optimistic value reverts to `saved` when the transition ends
+      if (!res.ok) setFailed(true); // optimistic value reverts to `initial` when the transition ends
     });
 
   return (

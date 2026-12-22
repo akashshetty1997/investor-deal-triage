@@ -112,7 +112,8 @@ db/schema.sql       properties + shortlist tables; db/seed.mjs loads data/proper
 git clone https://github.com/akashshetty1997/investor-deal-triage.git
 cd investor-deal-triage
 npm install
-# .env.local needs one variable: DATABASE_URL (a Postgres connection string, e.g. from Neon)
+cp .env.example .env.local                  # set DATABASE_URL (a Postgres connection string, e.g. from Neon)
+export DATABASE_URL='postgresql://...'      # the same string, in single quotes (Neon URLs contain &)
 psql "$DATABASE_URL" -f db/schema.sql
 node --env-file=.env.local db/seed.mjs     # safe to rerun: "seeded 30, total 30", then "seeded 0, total 30"
 npm run dev                                 # http://localhost:3000

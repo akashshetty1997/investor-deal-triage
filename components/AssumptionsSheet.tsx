@@ -48,6 +48,7 @@ export function AssumptionsSheet({ value, onCommit }: { value: Assumptions; onCo
               </div>
               <Slider
                 aria-labelledby={`lbl-${k}`}
+                aria-valuetext={fmt(draft[k])}
                 min={RANGES[k][0]}
                 max={RANGES[k][1]}
                 step={STEPS[k]}
