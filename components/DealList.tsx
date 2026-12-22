@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AlertTriangle, ChevronDown } from "lucide-react";
 import { parseAssumptions, type Assumptions } from "@/lib/assumptions";
 import type { Property } from "@/lib/metrics";
@@ -11,12 +11,12 @@ import { assumptionSummary, GROUP_LABEL, parseView, viewQuery, type View } from 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DealCard, headline } from "@/components/DealCard";
+import { AssumptionsSheet } from "@/components/AssumptionsSheet";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: Group[] = ["pass", "check", "loses", "pending"];
 
 export function DealList({ properties }: { properties: Property[] }) {
-  const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
   const a = useMemo(() => parseAssumptions(sp), [sp]);
@@ -26,7 +26,8 @@ export function DealList({ properties }: { properties: Property[] }) {
 
   const go = (next: { a?: Assumptions; v?: View }) => {
     const q = viewQuery(next.a ?? a, next.v ?? v);
-    router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+    // Native history keeps this client-only: no server round trip, the ranking re-runs in the browser.
+    window.history.replaceState(null, "", q ? `${pathname}?${q}` : pathname);
   };
 
   const top = ranked.filter((r) => r.group === "top");
@@ -45,7 +46,10 @@ export function DealList({ properties }: { properties: Property[] }) {
       </Tabs>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="text-muted-foreground tabular-nums">{assumptionSummary(a)}</p>
+        <div className="flex items-center gap-2">
+          <AssumptionsSheet value={a} onCommit={(next) => go({ a: next })} />
+          <p className="text-muted-foreground tabular-nums">{assumptionSummary(a)}</p>
+        </div>
         {v.s === "flip" && (
           <div role="group" aria-label="Sort flips by" className="inline-flex rounded-lg border p-0.5">
             {(["profit", "roi"] as const).map((sort) => (

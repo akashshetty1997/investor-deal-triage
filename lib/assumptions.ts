@@ -58,3 +58,12 @@ export function toQuery(a: Assumptions, extra: Record<string, string> = {}): str
   for (const [k, v] of Object.entries(extra)) q.set(k, v);
   return q.toString();
 }
+
+export const STEPS: Record<keyof Assumptions, number> = { rate: 0.25, down: 5, rep: 5, arv: 5, sell: 0.5, hold: 1 };
+
+// Round a slider value to its step and range, so the URL never carries float noise like 6.4999999.
+export function snap(k: keyof Assumptions, v: number): number {
+  const [min, max] = RANGES[k];
+  const stepped = Math.round(v / STEPS[k]) * STEPS[k];
+  return Math.min(max, Math.max(min, Number(stepped.toFixed(2))));
+}
