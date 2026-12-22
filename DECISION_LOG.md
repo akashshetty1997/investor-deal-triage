@@ -63,6 +63,14 @@ Login and accounts, saved searches and alerts, an admin editor, AI-written deal 
 - **The sliders hid the ranking.** On wide screens they now sit in a sticky panel beside the list, which re-ranks while you drag. The URL is written once, on release. On a phone the sheet is shorter and pins the live top 3 above the sliders.
 - **Tap targets and contrast.** Every control is at least 44×44 px, and Pending rows use muted text (4.7:1) instead of transparency.
 
+## Polish pass
+
+- **A one-line summary, not a dashboard.** Maya has 10 minutes between meetings to pick 3 listings. A dashboard (charts, a second page) would cost her some of those minutes and wouldn't change which 3 she picks. One line above the top 3 answers "how does this week look?" in a glance: *30 listings · 8 pass · 3 need a data check · 5 pending*. Each number jumps to its group and opens it. The line follows the sliders and the Flip/Rental toggle, so it doubles as feedback when an assumption changes.
+- **Toasts, with Undo instead of a confirmation dialog.** Adding or removing a shortlist item shows a short toast. Removal offers Undo. I skipped "Are you sure?" dialogs on purpose: removing is one tap to reverse, so a dialog would slow down every removal to protect against a mistake that costs nothing. Toasts announce politely to screen readers, never take focus, pause while hovered or focused, and close after 5 seconds. Errors stay until dismissed.
+- **Slider performance was measured, not guessed.** I dragged the mortgage-rate slider through 60 steps in headless Chrome, on the desktop panel and in the phone sheet, with and without a 4× CPU slowdown. Every run: frame times p50 16.7 ms, p95 16.8 ms, max 16.8 ms, zero frames over 50 ms, zero long tasks. Re-ranking 30 listings is cheap, so I did not add `useDeferredValue` or `useTransition`. They would add code and a lag between the slider and the list for no measured gain.
+- **Skeleton cards while listings load**, the same shape as the real cards, so nothing jumps when data arrives.
+- **Audit at 375 px and 1280 px on every page:** no emoji icons; every control shows a focus ring when reached by keyboard; all text meets 4.5:1 contrast (the group count pills were 4.35:1 and were fixed); with reduced motion on, nothing animates; no horizontal scroll and no clipped chips.
+
 ## Hosting and cost
 
 Vercel Hobby plus Neon free tier: **$0/month**. With 1,000 users tomorrow, the first problem is product scope: the data is 30 static rows, and the shortlist cookie doesn't follow a person across devices. Next would come Neon free-tier limits, which can suspend compute and add a cold start of about a second. The app itself is a handful of light queries per page.

@@ -95,7 +95,7 @@ async function Deal({ params, searchParams }: PageProps<"/p/[id]">) {
             {p.city}, {p.state} {p.zip} · {facts(f)}
           </p>
         </div>
-        <ShortlistButton propertyId={p.id} initial={shortlistIds.includes(p.id)} label />
+        <ShortlistButton propertyId={p.id} name={p.address} initial={shortlistIds.includes(p.id)} label />
       </header>
 
       <div className={cn("mt-4 rounded-xl border p-4", top.tone)}>

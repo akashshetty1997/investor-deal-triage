@@ -1,7 +1,7 @@
 import { toQuery, type Assumptions } from "./assumptions";
 import { moneyShort } from "./format";
 import type { FlipResult } from "./metrics";
-import type { FlipSort, Group, Strategy } from "./rank";
+import type { FlipSort, Group, Ranked, Strategy } from "./rank";
 
 export type View = { s: Strategy; sort: FlipSort };
 
@@ -49,4 +49,24 @@ export function assumptionSummary(a: Assumptions, s?: Strategy): string {
 export function maoBadge(f: FlipResult): { ok: boolean; text: string } {
   const ok = f.maoGap >= 0;
   return { ok, text: `70% rule ${ok ? "+" : ""}${moneyShort(f.maoGap)}` };
+}
+
+export type StripItem = { key: "total" | "pass" | "check" | "pending"; count: number; label: string; group: Group | null };
+
+// The one-line "this week" summary above the top 3. Each non-zero group count opens that group.
+export function summaryStrip(ranked: Ranked[], total: number): StripItem[] {
+  const n = (...g: Group[]) => ranked.filter((r) => g.includes(r.group)).length;
+  const item = (key: StripItem["key"], count: number, label: string, group: Group): StripItem => ({
+    key,
+    count,
+    label,
+    group: count ? group : null,
+  });
+  const check = n("check");
+  return [
+    { key: "total", count: total, label: "listings this week", group: null },
+    item("pass", n("top", "pass"), "pass", "pass"),
+    item("check", check, check === 1 ? "needs a data check" : "need a data check", "check"),
+    item("pending", n("pending"), "pending", "pending"),
+  ];
 }

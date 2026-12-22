@@ -3,9 +3,22 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { Star } from "lucide-react";
 import { toggleShortlist } from "@/app/actions";
+import { useToast } from "@/components/Toaster";
+import { shortlistToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-export function ShortlistButton({ propertyId, initial, label = false }: { propertyId: string; initial: boolean; label?: boolean }) {
+export function ShortlistButton({
+  propertyId,
+  name,
+  initial,
+  label = false,
+}: {
+  propertyId: string;
+  name: string;
+  initial: boolean;
+  label?: boolean;
+}) {
+  const toast = useToast();
   // `initial` is the server's truth; the action revalidates, so it refreshes even on pages kept alive by Activity.
   const [optimistic, setOptimistic] = useOptimistic(initial);
   const [failed, setFailed] = useState(false);
@@ -17,7 +30,8 @@ export function ShortlistButton({ propertyId, initial, label = false }: { proper
       setFailed(false);
       setOptimistic(next);
       const res = await toggleShortlist(propertyId, next);
-      if (!res.ok) setFailed(true); // optimistic value reverts to `initial` when the transition ends
+      if (res.ok) toast(shortlistToast(propertyId, name, next));
+      else setFailed(true); // optimistic value reverts to `initial` when the transition ends
     });
 
   return (

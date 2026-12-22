@@ -7,7 +7,7 @@ import { AlertTriangle, ChevronDown, Star } from "lucide-react";
 import { parseAssumptions, type Assumptions } from "@/lib/assumptions";
 import type { Property } from "@/lib/metrics";
 import { rank, thinMargin, type Group, type Ranked } from "@/lib/rank";
-import { assumptionSummary, GROUP_LABEL, parseView, viewQuery, type View } from "@/lib/view";
+import { assumptionSummary, GROUP_LABEL, parseView, summaryStrip, viewQuery, type View } from "@/lib/view";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DealCard, headline } from "@/components/DealCard";
@@ -40,6 +40,21 @@ export function DealList({ properties, shortlistIds }: { properties: Property[];
   const top = ranked.filter((r) => r.group === "top");
   const onChange = (next: Assumptions) => setDrag({ a: next, base: spKey });
   const onCommit = (next: Assumptions) => go({ a: next });
+
+  // Collapsed groups are controlled so a tap on the summary strip can open one and scroll to it.
+  const [open, setOpen] = useState<Group[]>([]);
+  const toggleGroup = (g: Group, on: boolean) => setOpen((o) => (on ? [...new Set([...o, g])] : o.filter((x) => x !== g)));
+  const jumpTo = (g: Group) => {
+    toggleGroup(g, true);
+    // Passing deals start at the top picks; the rest live in their own group.
+    const target = g === "pass" ? "top-picks" : `group-${g}`;
+    requestAnimationFrame(() => {
+      const el = document.getElementById(target);
+      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+      el?.querySelector<HTMLElement>("h2, button")?.focus({ preventScroll: true });
+    });
+  };
 
   return (
     <div className="space-y-5">
@@ -95,14 +110,34 @@ export function DealList({ properties, shortlistIds }: { properties: Property[];
             )}
           </div>
 
-          <section aria-labelledby="top-picks" className="space-y-3">
-            <h2 id="top-picks" className="text-lg font-semibold">
+          <ul aria-label="This week at a glance" className="flex flex-wrap items-center gap-x-1 gap-y-0 text-sm">
+            {summaryStrip(ranked, properties.length).map((it) => (
+              <li key={it.key} className="whitespace-nowrap">
+                {it.group ? (
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(it.group!)}
+                    className="min-h-11 rounded-md px-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <span className="font-semibold tabular-nums text-foreground">{it.count}</span> {it.label}
+                  </button>
+                ) : (
+                  <span className="inline-flex min-h-11 items-center px-2 text-muted-foreground">
+                    <span className="mr-1 font-semibold tabular-nums text-foreground">{it.count}</span> {it.label}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          <section id="top-picks" aria-labelledby="top-picks-h" className="scroll-mt-4 space-y-3">
+            <h2 id="top-picks-h" tabIndex={-1} className="text-lg font-semibold outline-none">
               Your top {top.length} {v.s === "flip" ? "flips" : "rentals"}
             </h2>
             {top.length === 0 && <p className="text-muted-foreground">No listing passes every check with these assumptions.</p>}
             {top.map((r) => (
               <DealCard key={r.property.id} r={r} strategy={v.s} query={query}>
-                <ShortlistButton propertyId={r.property.id} initial={shortlistIds.includes(r.property.id)} />
+                <ShortlistButton propertyId={r.property.id} name={r.property.address} initial={shortlistIds.includes(r.property.id)} />
               </DealCard>
             ))}
           </section>
@@ -110,7 +145,17 @@ export function DealList({ properties, shortlistIds }: { properties: Property[];
           {SECTIONS.map((g) => {
             const rows = ranked.filter((r) => r.group === g);
             if (!rows.length) return null;
-            return <Section key={g} group={g} rows={rows} strategy={v.s} query={query} />;
+            return (
+              <Section
+                key={g}
+                group={g}
+                rows={rows}
+                strategy={v.s}
+                query={query}
+                open={open.includes(g)}
+                onOpenChange={(on) => toggleGroup(g, on)}
+              />
+            );
           })}
         </div>
 
@@ -147,15 +192,34 @@ function TopPreview({ top, strategy }: { top: Ranked[]; strategy: View["s"] }) {
   );
 }
 
-function Section({ group, rows, strategy, query }: { group: Group; rows: Ranked[]; strategy: View["s"]; query: string }) {
+function Section({
+  group,
+  rows,
+  strategy,
+  query,
+  open,
+  onOpenChange,
+}: {
+  group: Group;
+  rows: Ranked[];
+  strategy: View["s"];
+  query: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   return (
     // Pending is greyed with muted text (4.7:1, passes WCAG AA), not opacity.
-    <Collapsible className={cn("rounded-xl border", group === "pending" && "border-dashed text-muted-foreground")}>
+    <Collapsible
+      id={`group-${group}`}
+      open={open}
+      onOpenChange={onOpenChange}
+      className={cn("scroll-mt-4 rounded-xl border", group === "pending" && "border-dashed text-muted-foreground")}
+    >
       <CollapsibleTrigger className="group flex min-h-12 w-full items-center justify-between gap-2 px-4 text-left font-medium">
         <span className="flex items-center gap-2">
           {group === "check" && <AlertTriangle aria-hidden className="size-4 text-amber-600" />}
           {GROUP_LABEL[group]}
-          <span className="rounded-full bg-muted px-2 text-xs tabular-nums text-muted-foreground">{rows.length}</span>
+          <span className="rounded-full bg-muted px-2 text-xs tabular-nums text-foreground">{rows.length}</span>
         </span>
         <ChevronDown aria-hidden className="size-4 transition-transform group-data-[state=open]:rotate-180" />
       </CollapsibleTrigger>

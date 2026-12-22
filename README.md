@@ -13,11 +13,11 @@ Maya flips some houses and rents others. About 40 listings land in her inbox eac
 ## What I built
 
 1. **Pick a strategy.** Flip or Rental. Each has its own ranking, because a good flip and a good rental are good for different reasons.
-2. **Read the top 3.** Each card shows the headline number, pass/fail checks (70% rule, stress test, cash flow, DSCR) and one sentence on why it ranks where it does: *"Most profit of 8 flips that pass, $27k ahead of #2; still $70k if repairs run 20% over and ARV is 10% lower."*
+2. **Read the top 3.** A one-line summary sits above them: *30 listings this week · 8 pass · 3 need a data check · 5 pending*. Tap a number to jump to that group. Each card shows the headline number, pass/fail checks (70% rule, stress test, cash flow, DSCR) and one sentence on why it ranks where it does: *"Most profit of 8 flips that pass, $27k ahead of #2; still $70k if repairs run 20% over and ARV is 10% lower."*
 3. **See what was held back.** Below the top 3: other passing deals (rentals that barely cover the mortgage carry a **Thin margin** badge), flips that profit as listed but fail the stress test, **Check data** (each with its reason, like *"4 beds in 872 sq ft"*), deals that lose money, and Pending listings, greyed out.
 4. **Open a deal.** Every cost and return line shows its formula with the real numbers, for both strategies.
 5. **Adjust the assumptions.** Six sliders (rate, down payment, repairs ±, ARV ±, selling costs, hold time). On a laptop they sit in a panel beside the list, and the list re-ranks while you drag. On a phone they open in a short sheet with the live top 3 pinned above the sliders. The settings live in the URL.
-6. **Shortlist and compare.** Tap the star. The shortlist is saved in Postgres per visitor (anonymous cookie, no login). The compare page puts metrics in rows with one column per deal, and the columns scroll sideways on a phone.
+6. **Shortlist and compare.** Tap the star. A toast confirms it, and removing a listing offers Undo. The shortlist is saved in Postgres per visitor (anonymous cookie, no login). The compare page puts metrics in rows with one column per deal, and the columns scroll sideways on a phone.
 
 ## Formulas and assumptions
 

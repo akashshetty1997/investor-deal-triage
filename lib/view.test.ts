@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import seed from "../data/properties.json";
 import { DEFAULTS } from "./assumptions";
 import { flip, type Property } from "./metrics";
-import { assumptionSummary, maoBadge, parseView, viewQuery } from "./view";
+import { assumptionSummary, maoBadge, parseView, summaryStrip, viewQuery } from "./view";
+import { rank } from "./rank";
 
 const byId = (id: string): Property => (seed as Property[]).find((p) => p.id === id)!;
 
@@ -31,4 +32,23 @@ test("assumption summary per strategy shows only inputs that strategy uses", () 
 test("70% rule badge", () => {
   expect(maoBadge(flip(byId("P021"), DEFAULTS)!)).toEqual({ ok: true, text: "70% rule +$36k" });
   expect(maoBadge(flip(byId("P007"), DEFAULTS)!)).toEqual({ ok: false, text: "70% rule −$1k" });
+});
+
+const all = seed as Property[];
+const strip = (s: "flip" | "rent", a = DEFAULTS) =>
+  summaryStrip(rank(all, s, a), all.length).map(({ count, label, group }) => `${count} ${label}${group ? ` →${group}` : ""}`);
+
+test("summary strip counts per strategy, with the group each number opens", () => {
+  expect(strip("flip")).toEqual(["30 listings this week", "8 pass →pass", "3 need a data check →check", "5 pending →pending"]);
+  expect(strip("rent")).toEqual(["30 listings this week", "19 pass →pass", "2 need a data check →check", "5 pending →pending"]);
+});
+
+test("summary strip follows the assumptions", () => {
+  expect(strip("rent", { ...DEFAULTS, rate: 15 })[1]).toBe("5 pass →pass");
+});
+
+test("summary strip: singular label, and a zero opens nothing", () => {
+  const one = summaryStrip(rank([byId("P007"), byId("P021")], "rent", DEFAULTS), 2);
+  expect(one.find((x) => x.key === "check")).toEqual({ key: "check", count: 1, label: "needs a data check", group: "check" });
+  expect(one.find((x) => x.key === "pending")).toEqual({ key: "pending", count: 0, label: "pending", group: null });
 });

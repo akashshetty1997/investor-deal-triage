@@ -42,7 +42,7 @@ export function CompareTable({ rows, ids, query }: { rows: CompareRow[]; ids: st
             <th scope="row" className={cn(sticky, "p-3 text-left font-medium text-muted-foreground")}>
               Actions
             </th>
-            {ids.map((id) => (
+            {ids.map((id, i) => (
               <td key={id} className="p-3 align-top">
                 <div className="flex flex-col items-start gap-1">
                   <Link
@@ -51,7 +51,7 @@ export function CompareTable({ rows, ids, query }: { rows: CompareRow[]; ids: st
                   >
                     Details →
                   </Link>
-                  <ShortlistButton propertyId={id} initial label />
+                  <ShortlistButton propertyId={id} name={head.cells[i]} initial label />
                 </div>
               </td>
             ))}
