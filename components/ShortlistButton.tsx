@@ -44,10 +44,10 @@ export function ShortlistButton({
         aria-label={optimistic ? "Remove from shortlist" : "Add to shortlist"}
         className={cn(
           "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors",
-          optimistic ? "border-amber-300 bg-amber-50 text-amber-900" : "hover:bg-muted",
+          optimistic ? "border-primary bg-secondary text-primary" : "hover:bg-muted",
         )}
       >
-        <Star aria-hidden className={cn("size-5", optimistic && "fill-amber-400 text-amber-500")} />
+        <Star aria-hidden className={cn("size-5", optimistic && "fill-primary text-primary")} />
         {label && (optimistic ? "Shortlisted" : "Shortlist")}
       </button>
       {failed && (

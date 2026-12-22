@@ -31,7 +31,7 @@ export function CompareTable({ rows, ids, query }: { rows: CompareRow[]; ids: st
                 {row.label}
               </th>
               {row.cells.map((c, i) => (
-                <td key={ids[i]} className={cn("p-3 align-top tabular-nums", row.best === i && "font-semibold text-emerald-800")}>
+                <td key={ids[i]} className={cn("p-3 align-top tabular-nums", row.best === i && "font-semibold")}>
                   {c}
                   {row.best === i && <span className="sr-only"> (best)</span>}
                 </td>

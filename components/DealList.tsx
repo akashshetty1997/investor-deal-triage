@@ -67,7 +67,7 @@ export function DealList({ properties, shortlistIds }: { properties: Property[];
           href={query ? `/shortlist?${query}` : "/shortlist"}
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium hover:bg-muted"
         >
-          <Star aria-hidden className={cn("size-4", shortlistIds.length > 0 && "fill-amber-400 text-amber-500")} />
+          <Star aria-hidden className={cn("size-4", shortlistIds.length > 0 && "fill-primary text-primary")} />
           Shortlist <span className="tabular-nums">({shortlistIds.length})</span>
         </Link>
       </header>
