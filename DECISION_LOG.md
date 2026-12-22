@@ -1,0 +1,64 @@
+# Decision Log
+
+## The user and the problem, in my own words
+
+Maya is a part-time flipper and landlord. About 40 listings arrive each week, and she has 10 minutes to pick 3 to look at closely. Success: she opens the app on her phone, picks Flip or Rental, and within 30 seconds knows her top 3 and why. She can trace every number to an assumption she can change, and no listing with bad data sneaks into her top 3.
+
+## Five decisions I made
+
+1. **Decision:** Rank flips and rentals separately, with no blended score. *(product)*
+   **Options:** one weighted 0–100 score; one ranking per strategy; a sortable table with no ranking.
+   **Why:** A good flip (big spread over price plus repairs) and a good rental (cash flow after the mortgage) are different things. On the seed data the two orders differ clearly (rank correlation 0.63). There are no outcome labels to fit weights to, so any weights would be made up. A sort by one named metric explains itself: "sorted by net profit".
+
+2. **Decision:** Gate, then sort, then explain. Data-trust flags push a listing out of the ranking. *(product)*
+   **Options:** sort by profit only; show warnings but keep the rank; demote flagged listings.
+   **Why:** Sorting by raw profit puts P007 (5 beds in 1,299 sq ft) and P029 (4 beds in 872 sq ft, ARV of $409/sq ft vs a typical $124) at #2 and #3. Those are the listings most likely to waste Maya's time. Flags take them out of the top 3 but keep them visible, with the reason in plain words. Flags about ARV apply to flips only, since rental math doesn't use ARV. The 70% rule is shown but never used to rank: it overlaps with the profit calculation, and it fails P007 by $1,300 on a $287k house, which is too brittle for a hard cut.
+
+3. **Decision:** The ranking runs in the browser on pure, tested functions, and the assumptions live in the URL. *(technical)*
+   **Options:** compute on the server for every slider move; store computed scores in Postgres; compute in the browser.
+   **Why:** Sliders re-rank instantly with no network request. The same tested code runs on the server pages too. Stored scores would go stale as soon as an assumption changed. A URL is shareable and survives a refresh without a settings table.
+
+4. **Decision:** An anonymous visitor cookie for the shortlist, with no login. *(technical)*
+   **Options:** one shared shortlist; real accounts; a random UUID in an httpOnly cookie.
+   **Why:** Each reviewer sees only their own shortlist, with no login wall. It persists in Postgres across refreshes and redeploys. The Server Action checks the cookie and the property id, and never shows database errors to the visitor.
+
+5. **Decision:** Vercel with Neon Postgres through the Vercel integration, deploying on every push to `main`. *(hosting)*
+   **Options:** Vercel + Neon; Railway; Fly.io + Supabase.
+   **Why:** One dashboard for the app and the database. The integration injects `DATABASE_URL` into every environment. Pushing to GitHub deploys, so the live URL always matches `main`. Both free tiers cover this scale.
+
+## Assumptions
+
+- **Seed data used unchanged.** Missing and impossible data paths are covered by unit tests instead of made-up rows.
+- **Estimates are taken as given.** ARV, repairs and rent come from the listing and are labeled "est.". The sliders let Maya stress them.
+- **Financing:** flips are bought all cash; rentals are 25% down at 7% over 30 years. If Maya uses hard money for flips, ROI goes up and profit goes down, so the flip math would need a financing option.
+- **Tax and insurance rates are rough state-level estimates.** If they are wrong, holding costs and NOI shift. Texas matters most: 14 of 30 listings, at 1.8%.
+- **No HOA.** Townhouse rental returns are probably overstated.
+- **The seed rents are generous** (median 1.17% of price per month), so most rentals pass. With real rents, more would land in "Loses money", and the ranking logic would not change.
+- **Cap rate = NOI / price.** This is the market convention. Some investors divide by price plus repairs.
+
+## What I cut
+
+Login and accounts, saved searches and alerts, an admin editor, AI-written deal summaries, maps, comps, charts, and notes on shortlist items. Each one either needs data the seed doesn't have (comps, maps) or adds a surface without helping Maya pick 3 faster. A smaller product whose math can be checked beats a larger one nobody can verify.
+
+## What broke
+
+- **Vercel wasn't connected at first.** The first push produced no deployment. GitHub showed no deployment statuses on any commit, so I asked for the Vercel project to be linked to the repo. Every push since then deploys.
+- **Next.js 16 rejected `export const dynamic = "force-dynamic"`** under Cache Components. I removed it and moved each database read into an async component behind `<Suspense>`, following the docs bundled with Next.
+- **`router.replace` made a server round trip on every slider move.** I switched to `window.history.replaceState`, which Next.js supports; `useSearchParams` follows it. Checked with DevTools-protocol monitoring: 0 network requests per slider change.
+- **The Vercel-generated `.env.local` doesn't parse with `source`**, because its values are unquoted and contain `&`. The setup commands now use `node --env-file`.
+- **A code review of the core logic found real bugs:**
+  - A negative repair estimate could reach #1 unflagged.
+  - The ARV flag said "far above" even for low outliers.
+  - Several rules were untested.
+
+  Each fix started with a failing test.
+
+## Hosting and cost
+
+Vercel Hobby plus Neon free tier: **$0/month**. With 1,000 users tomorrow, the first problem is product scope: the data is 30 static rows, and the shortlist cookie doesn't follow a person across devices. Next would come Neon free-tier limits, which can suspend compute and add a cold start of about a second. The app itself is a handful of light queries per page.
+
+## If I had one more week
+
+1. **Real data ingestion with validation.** Listings arrive weekly, and the flags would run at import time. This is the biggest gap between a demo and a tool.
+2. **Comps behind the ARV.** ARV is the input that moves flip profit most, and right now it is taken on trust.
+3. **Accounts, plus saved assumptions per investor.** That would let the shortlist follow Maya across her phone and laptop.
