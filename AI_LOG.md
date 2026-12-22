@@ -7,14 +7,14 @@
 - **Review subagents (fresh Claude contexts):**
   - One read the design doc as if it had to build from it, and reported its open questions.
   - One reviewed the return math, flags and ranking before any UI was built.
-  - One reviews the whole branch at the end.
+  - One reviewed the whole branch at the end. It found one real bug: after going back to a page, a shortlist star could show the wrong state.
 
 ## Three prompts that mattered
 
 1. **Exploration, before any code.** *"Profile every file in ./data with actual scripts… map which fields each track needs… challenge my track choice… propose the scoring formulas, then check them against 2 or 3 actual rows by hand and show the math."*
    Output: [docs/exploration.md](docs/exploration.md). The scripts showed that size has almost no relation to value in this synthetic data (r ≈ 0.1), that rents are unusually generous, and that P007 and P029 would top a raw profit ranking. That finding became the data-trust gate.
 2. **Design with my corrections.** After the first design I sent fixes: an anonymous cookie per visitor instead of one shared shortlist, cap rate = NOI / price, a plain-words reason for every flag, Pending in its own group, and a compare view that works on a phone. Then: *"flags that only involve ARV apply to Flip only."* The spec ([docs/superpowers/specs/](docs/superpowers/specs/)) took all of these.
-3. **Execution with a review gate.** *"Use Native, with one change: after Task 3, run a code review on the return math, flags, and ranking before starting Task 4."* That review found 3 important bugs before any UI was built on top of the logic.
+3. **Execution with a review gate.** *"Use Native, with one change: after Task 3, run a code review on the return math, flags, and ranking before starting Task 4."* That review found 2 real bugs and several untested rules before any UI was built on top of the logic.
 
 ## Where the AI was wrong
 
@@ -31,9 +31,10 @@
 
 ## How I verified the work
 
-- **Hand math:** P021, P007 and P010 worked line by line in [docs/exploration.md](docs/exploration.md) §5.6. A separate reviewer re-derived the same values on its own.
-- **66 Vitest tests on the core logic:** golden values, every slider, rate 0, 100% down, missing and impossible estimates, group membership for both strategies on the seed data, ties, flag text and reason text. The reviewer ran mutation tests and found rules no test protected. Those tests were then added.
-- **Real browser checks** in headless Chrome, scripted through the DevTools protocol at a true 375px phone width. Checked:
+- **Hand math (Claude, during exploration):** P021, P007 and P010 worked line by line in [docs/exploration.md](docs/exploration.md) §5.6. A separate reviewer re-derived the same values on its own.
+- **84 Vitest tests**, written test-first by Claude. They cover the core logic: golden values, every slider, rate 0, 100% down, missing and impossible estimates, group membership for both strategies on the seed data, ties, flag text and reason text. Later tests cover the toast and Undo logic, the summary strip and slider accessibility. The Task 3 reviewer ran mutation tests and found rules no test protected. Those tests were then added.
+- **My own testing:** I used the deployed app on my phone and laptop and sent back seven fixes (layout, the assumptions panel, the summary line, thin-margin rentals, negative CoC, the "Loses money" group, the "Why" line). They are listed in DECISION_LOG under "Changes after testing on a phone and a laptop".
+- **Real browser checks** by Claude in headless Chrome, scripted through the DevTools protocol at a true 375px phone width. Checked:
   - the top 3 for each strategy,
   - no horizontal overflow,
   - the compare table's label column staying fixed while scrolling,

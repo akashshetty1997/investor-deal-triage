@@ -6,6 +6,8 @@ Maya is a part-time flipper and landlord. About 40 listings arrive each week, an
 
 ## Five decisions I made
 
+Decisions 4 and 5 were mine from the start. Claude proposed 1 to 3 during design, and I approved them.
+
 1. **Decision:** Rank flips and rentals separately, with no blended score. *(product)*
    **Options:** one weighted 0–100 score; one ranking per strategy; a sortable table with no ranking.
    **Why:** A good flip (big spread over price plus repairs) and a good rental (cash flow after the mortgage) are different things. On the seed data the two orders differ clearly (rank correlation 0.63). There are no outcome labels to fit weights to, so any weights would be made up. A sort by one named metric explains itself: "sorted by net profit".
@@ -43,9 +45,9 @@ Login and accounts, saved searches and alerts, an admin editor, AI-written deal 
 
 ## What broke
 
-- **Vercel wasn't connected at first.** The first push produced no deployment. GitHub showed no deployment statuses on any commit, so I asked for the Vercel project to be linked to the repo. Every push since then deploys.
-- **Next.js 16 rejected `export const dynamic = "force-dynamic"`** under Cache Components. I removed it and moved each database read into an async component behind `<Suspense>`, following the docs bundled with Next.
-- **`router.replace` made a server round trip on every slider move.** I switched to `window.history.replaceState`, which Next.js supports; `useSearchParams` follows it. Checked with DevTools-protocol monitoring: 0 network requests per slider change.
+- **Vercel wasn't connected at first.** The first push produced no deployment. GitHub showed no deployment statuses on any commit, so I linked the Vercel project to the repo. Every push since then deploys.
+- **Next.js 16 rejected `export const dynamic = "force-dynamic"`** under Cache Components. Claude Code removed it and moved each database read into an async component behind `<Suspense>`, following the docs bundled with Next.
+- **`router.replace` made a server round trip on every slider move.** Claude Code switched to `window.history.replaceState`, which Next.js supports; `useSearchParams` follows it. Checked with DevTools-protocol monitoring: 0 network requests per slider change.
 - **The Vercel-generated `.env.local` doesn't parse with `source`**, because its values are unquoted and contain `&`. The setup commands now use `node --env-file`.
 - **A code review of the core logic found real bugs:**
   - A negative repair estimate could reach #1 unflagged.
@@ -65,9 +67,9 @@ Login and accounts, saved searches and alerts, an admin editor, AI-written deal 
 
 ## Polish pass
 
-- **A one-line summary, not a dashboard.** Maya has 10 minutes between meetings to pick 3 listings. A dashboard (charts, a second page) would cost her some of those minutes and wouldn't change which 3 she picks. One line above the top 3 answers "how does this week look?" in a glance: *30 listings · 8 pass · 3 need a data check · 5 pending*. Each number jumps to its group and opens it. The line follows the sliders and the Flip/Rental toggle, so it doubles as feedback when an assumption changes.
-- **Toasts, with Undo instead of a confirmation dialog.** Adding or removing a shortlist item shows a short toast. Removal offers Undo. I skipped "Are you sure?" dialogs on purpose: removing is one tap to reverse, so a dialog would slow down every removal to protect against a mistake that costs nothing. Toasts announce politely to screen readers, never take focus, pause while hovered or focused, and close after 5 seconds. Errors stay until dismissed.
-- **Slider performance was measured, not guessed.** I dragged the mortgage-rate slider through 60 steps in headless Chrome, on the desktop panel and in the phone sheet, with and without a 4× CPU slowdown. Every run: frame times p50 16.7 ms, p95 16.8 ms, max 16.8 ms, zero frames over 50 ms, zero long tasks. Re-ranking 30 listings is cheap, so I did not add `useDeferredValue` or `useTransition`. They would add code and a lag between the slider and the list for no measured gain.
+- **A one-line summary, not a dashboard.** Maya has 10 minutes between meetings to pick 3 listings. A dashboard (charts, a second page) would cost her some of those minutes and wouldn't change which 3 she picks. One line above the top 3 answers "how does this week look?" in a glance: *30 listings · 8 pass · 14 skip · 3 need a data check · 5 pending*. The four counts always add up to the total. Each number jumps to its group and opens it. The line follows the sliders and the Flip/Rental toggle, so it doubles as feedback when an assumption changes.
+- **Toasts, with Undo instead of a confirmation dialog.** Adding or removing a shortlist item shows a short toast. Removal offers Undo. I chose no "Are you sure?" dialogs: removing is one tap to reverse, so a dialog would slow down every removal to protect against a mistake that costs nothing. Toasts announce politely to screen readers, never take focus, pause while hovered or focused, and close after 5 seconds. Errors stay until dismissed.
+- **Slider performance was measured, not guessed.** My rule was to add deferral only if a measurement showed jank. Claude Code scripted a 60-step drag of the mortgage-rate slider in headless Chrome, on the desktop panel and in the phone sheet, with and without a 4× CPU slowdown. Every run: frame times p50 16.7 ms, p95 16.8 ms, max 16.8 ms, zero frames over 50 ms, zero long tasks. Re-ranking 30 listings is cheap, so `useDeferredValue` and `useTransition` were not added. They would add code and a lag between the slider and the list for no measured gain.
 - **Theme: navy on warm off-white**, chosen from three previews (navy, stone with terracotta, monochrome with indigo). Only theme tokens and fonts changed: navy #1E3A5F on #FAF7F2, Source Serif 4 for headings, Inter for everything else. Both fonts have true tabular figures, and every money figure uses them. Navy appears only on buttons, tabs, links and rank badges. Green, amber and red mean pass, check data and loss, nothing else. So the shortlist star moved from amber to navy (it is a button), the compare page's "best" value lost its green (it is a highlight, not a pass), and the slider fill and focus ring went neutral. Every text pair is at least 4.5:1. The inactive Flip/Rental tab was the one miss (3.99:1) and now uses the muted text token.
 - **Skeleton cards while listings load**, the same shape as the real cards, so nothing jumps when data arrives.
 - **Audit at 375 px and 1280 px on every page:** no emoji icons; every control shows a focus ring when reached by keyboard; all text meets 4.5:1 contrast (the group count pills were 4.35:1 and were fixed); with reduced motion on, nothing animates; no horizontal scroll and no clipped chips.
