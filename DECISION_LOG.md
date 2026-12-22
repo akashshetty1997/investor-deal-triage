@@ -2,7 +2,9 @@
 
 ## The user and the problem, in my own words
 
-Maya is a part-time flipper and landlord. About 40 listings arrive each week, and she has 10 minutes to pick 3 to look at closely. Success: she opens the app on her phone, picks Flip or Rental, and within 30 seconds knows her top 3 and why. She can trace every number to an assumption she can change, and no listing with bad data sneaks into her top 3.
+Maya is a busy part-time real estate investor. She flips some houses, rents others, and gets about 40 listings a week. She has 10 minutes between meetings to find the three worth a closer look, so she needs quick, trustworthy numbers she can understand.
+
+Deal Finder ranks Maya's listings separately for flipping or renting, then shows the three best opportunities with clear explanations and warnings about suspicious data. She can adjust assumptions, inspect the math, and shortlist the deals worth a closer look.
 
 ## Five decisions I made
 
