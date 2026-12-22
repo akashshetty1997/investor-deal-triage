@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    root: process.cwd(), // a stray package-lock.json in the home folder confuses root detection
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
