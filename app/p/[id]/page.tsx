@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { parseAssumptions } from "@/lib/assumptions";
 import { flipLines, rentalLines, type Line } from "@/lib/breakdown";
-import { getProperties } from "@/lib/db";
+import { cookies } from "next/headers";
+import { getProperties, getShortlist } from "@/lib/db";
+import { isUuid, VID_COOKIE } from "@/lib/visitor";
+import { ShortlistButton } from "@/components/ShortlistButton";
 import { rank, type Ranked, type Strategy } from "@/lib/rank";
 import { GROUP_LABEL, parseView, viewQuery } from "@/lib/view";
 import { facts, headline } from "@/components/DealCard";
@@ -59,7 +62,8 @@ async function Deal({ params, searchParams }: PageProps<"/p/[id]">) {
   const sp = await searchParams;
   const a = parseAssumptions(sp);
   const v = parseView(sp);
-  const all = await getProperties();
+  const vid = (await cookies()).get(VID_COOKIE)?.value;
+  const [all, shortlistIds] = await Promise.all([getProperties(), getShortlist(isUuid(vid) ? vid : null)]);
   const f = rank(all, "flip", a, v.sort).find((x) => x.property.id === id);
   const r = rank(all, "rent", a).find((x) => x.property.id === id);
   if (!f || !r) notFound();
@@ -83,11 +87,14 @@ async function Deal({ params, searchParams }: PageProps<"/p/[id]">) {
         <ArrowLeft aria-hidden className="size-4" /> All listings
       </Link>
 
-      <header className="mt-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{p.address}</h1>
-        <p className="text-muted-foreground">
-          {p.city}, {p.state} {p.zip} · {facts(f)}
-        </p>
+      <header className="mt-2 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">{p.address}</h1>
+          <p className="text-muted-foreground">
+            {p.city}, {p.state} {p.zip} · {facts(f)}
+          </p>
+        </div>
+        <ShortlistButton propertyId={p.id} initial={shortlistIds.includes(p.id)} label />
       </header>
 
       <div className={cn("mt-4 rounded-xl border p-4", top.tone)}>

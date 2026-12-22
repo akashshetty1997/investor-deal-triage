@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AlertTriangle, ChevronDown } from "lucide-react";
+import { AlertTriangle, ChevronDown, Star } from "lucide-react";
 import { parseAssumptions, type Assumptions } from "@/lib/assumptions";
 import type { Property } from "@/lib/metrics";
 import { rank, type Group, type Ranked } from "@/lib/rank";
@@ -12,11 +12,12 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DealCard, headline } from "@/components/DealCard";
 import { AssumptionsSheet } from "@/components/AssumptionsSheet";
+import { ShortlistButton } from "@/components/ShortlistButton";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: Group[] = ["pass", "check", "loses", "pending"];
 
-export function DealList({ properties }: { properties: Property[] }) {
+export function DealList({ properties, shortlistIds }: { properties: Property[]; shortlistIds: string[] }) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const a = useMemo(() => parseAssumptions(sp), [sp]);
@@ -34,6 +35,20 @@ export function DealList({ properties }: { properties: Property[] }) {
 
   return (
     <div className="space-y-5">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Deal Finder</h1>
+          <p className="text-sm text-muted-foreground">This week&apos;s listings, ranked. Every number is explained.</p>
+        </div>
+        <Link
+          href={query ? `/shortlist?${query}` : "/shortlist"}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium hover:bg-muted"
+        >
+          <Star aria-hidden className={cn("size-4", shortlistIds.length > 0 && "fill-amber-400 text-amber-500")} />
+          Shortlist <span className="tabular-nums">({shortlistIds.length})</span>
+        </Link>
+      </header>
+
       <Tabs value={v.s} onValueChange={(s) => go({ v: { ...v, s: s as View["s"] } })}>
         <TabsList className="grid h-11 w-full grid-cols-2">
           <TabsTrigger value="flip" className="text-base">
@@ -76,7 +91,9 @@ export function DealList({ properties }: { properties: Property[] }) {
         </h2>
         {top.length === 0 && <p className="text-muted-foreground">No listing passes every check with these assumptions.</p>}
         {top.map((r) => (
-          <DealCard key={r.property.id} r={r} strategy={v.s} query={query} />
+          <DealCard key={r.property.id} r={r} strategy={v.s} query={query}>
+            <ShortlistButton propertyId={r.property.id} initial={shortlistIds.includes(r.property.id)} />
+          </DealCard>
         ))}
       </section>
 
